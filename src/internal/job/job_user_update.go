@@ -10,11 +10,11 @@ import (
 )
 
 type UserUpdateJob struct {
-	logger        hz_logger.Logger
-	gainedService gain.GainedService
-	hazelmere     *client.Hazelmere
-	bot           *discord.Bot
-	channelId     string
+	logger            hz_logger.Logger
+	gainedService     gain.GainedService
+	hazelmere         *client.Hazelmere
+	bot               *discord.Bot
+	fallbackChannelId string
 }
 
 func NewUserUpdateJob(
@@ -22,14 +22,14 @@ func NewUserUpdateJob(
 	gainedService gain.GainedService,
 	hazelmere *client.Hazelmere,
 	bot *discord.Bot,
-	channelId string,
+	fallbackChannelId string,
 ) *UserUpdateJob {
 	return &UserUpdateJob{
-		logger:        logger,
-		gainedService: gainedService,
-		hazelmere:     hazelmere,
-		bot:           bot,
-		channelId:     channelId,
+		logger:            logger,
+		gainedService:     gainedService,
+		hazelmere:         hazelmere,
+		bot:               bot,
+		fallbackChannelId: fallbackChannelId,
 	}
 }
 
@@ -44,7 +44,14 @@ func (job *UserUpdateJob) Run() {
 
 	for _, user := range userResponse.Users {
 		if user.IsTrackingEnabled() {
-			job.logger.InfoArgs(ctx, "Job is calculating gains and posting update for user (%s) on channel (%s).", user.RunescapeName, job.channelId)
+			// Route each user's update to the channel configured on their
+			// account, falling back to the job's default channel when unset.
+			channelId := user.DiscordChannelId
+			if channelId == "" {
+				channelId = job.fallbackChannelId
+			}
+
+			job.logger.InfoArgs(ctx, "Job is calculating gains and posting update for user (%s) on channel (%s).", user.RunescapeName, channelId)
 			gains, err := job.gainedService.CalculateUserGains(user.RunescapeName, 1, gain.TimeUnitDays)
 			if err != nil {
 				job.logger.ErrorArgs(ctx, "Error calculating gains for user (%s): %v", user.RunescapeName, err)
@@ -52,7 +59,7 @@ func (job *UserUpdateJob) Run() {
 			}
 
 			message := user_update.CreateMessage(user.RunescapeName, 1, gain.TimeUnitDays, gains)
-			job.bot.SendMessageEmbed(job.channelId, message)
+			job.bot.SendMessageEmbed(channelId, message)
 		}
 	}
 
