@@ -3,8 +3,10 @@ package job
 import (
 	"context"
 	"errors"
+	"github.com/ctfloyd/hazelmere-api/src/pkg/api"
 	"github.com/ctfloyd/hazelmere-api/src/pkg/client"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command/group_celebration"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command/group_update"
 	"github.com/ctfloyd/hazelmere-commons/pkg/hz_logger"
 )
@@ -65,5 +67,25 @@ func (job *GroupUpdateJob) Run() {
 		}
 
 		job.bot.SendMessageEmbed(channelId, group_update.CreateMessage(progress.Progress))
+		job.announceAchievements(ctx, group, channelId, progress.Progress)
+	}
+}
+
+func (job *GroupUpdateJob) announceAchievements(ctx context.Context, group api.Group, channelId string, progress api.GroupProgress) {
+	for _, achievement := range progress.Achievements {
+		job.logger.InfoArgs(ctx, "Posting goal celebration for group (%s), goal (%s).", group.Name, achievement.Goal.Id)
+
+		if err := job.bot.SendMessageEmbedWithResult(channelId, group_celebration.CreateMessage(group, achievement)); err != nil {
+			job.logger.ErrorArgs(ctx,
+				"Could not post the celebration for goal (%s); leaving it unannounced so the next run retries: %v",
+				achievement.Goal.Id, err)
+			continue
+		}
+
+		if _, err := job.hazelmere.GroupGoal.Announce(achievement.Goal.Id); err != nil {
+			job.logger.ErrorArgs(ctx,
+				"Posted the celebration for goal (%s) but could not mark it announced, so it may be posted again: %v",
+				achievement.Goal.Id, err)
+		}
 	}
 }

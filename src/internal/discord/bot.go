@@ -2,6 +2,7 @@ package discord
 
 import (
 	"context"
+	"errors"
 	"github.com/bwmarrin/discordgo"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command"
 	"github.com/ctfloyd/hazelmere-commons/pkg/hz_logger"
@@ -39,17 +40,24 @@ func (bot *Bot) Run(commands []command.DiscordCommand) {
 }
 
 func (bot *Bot) SendMessageEmbed(channelId string, message command.DiscordMessage) {
+	_ = bot.SendMessageEmbedWithResult(channelId, message)
+}
+
+func (bot *Bot) SendMessageEmbedWithResult(channelId string, message command.DiscordMessage) error {
 	if bot.session == nil {
 		bot.logger.WarnArgs(context.Background(), "Tried to send a message but session is nil")
-		return
+		return errors.New("discord session is not open")
 	}
 
 	for _, embed := range message.Embeds {
 		_, err := bot.session.ChannelMessageSendEmbed(channelId, embed)
 		if err != nil {
 			bot.logger.ErrorArgs(context.Background(), "Tried to send a message but could not send embed: %v", err)
+			return err
 		}
 	}
+
+	return nil
 }
 
 func (bot *Bot) Cleanup() {
