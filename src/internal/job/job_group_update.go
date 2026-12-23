@@ -1,0 +1,69 @@
+package job
+
+import (
+	"context"
+	"errors"
+	"github.com/ctfloyd/hazelmere-api/src/pkg/client"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/discord"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command/group_update"
+	"github.com/ctfloyd/hazelmere-commons/pkg/hz_logger"
+)
+
+const progressWindowDays = 1
+
+type GroupUpdateJob struct {
+	logger            hz_logger.Logger
+	hazelmere         *client.Hazelmere
+	bot               *discord.Bot
+	fallbackChannelId string
+}
+
+func NewGroupUpdateJob(
+	logger hz_logger.Logger,
+	hazelmere *client.Hazelmere,
+	bot *discord.Bot,
+	fallbackChannelId string,
+) *GroupUpdateJob {
+	return &GroupUpdateJob{
+		logger:            logger,
+		hazelmere:         hazelmere,
+		bot:               bot,
+		fallbackChannelId: fallbackChannelId,
+	}
+}
+
+func (job *GroupUpdateJob) Run() {
+	ctx := context.Background()
+
+	response, err := job.hazelmere.Group.GetAllGroups()
+	if err != nil {
+		job.logger.ErrorArgs(ctx, "Error getting all groups: %v", err)
+		return
+	}
+
+	for _, group := range response.Groups {
+		if !group.IsTrackingEnabled() {
+			continue
+		}
+
+		channelId := group.DiscordChannelId
+		if channelId == "" {
+			channelId = job.fallbackChannelId
+		}
+
+		job.logger.InfoArgs(ctx, "Posting group update for (%s) on channel (%s).", group.Name, channelId)
+
+		progress, err := job.hazelmere.GroupProgress.GetProgress(group.Id, progressWindowDays)
+		if err != nil {
+			if errors.Is(err, client.ErrSnapshotNotFound) {
+				job.logger.InfoArgs(ctx, "Group (%s) has not been snapshotted yet; skipping its update.", group.Name)
+				continue
+			}
+
+			job.logger.ErrorArgs(ctx, "Error getting progress for group (%s): %v", group.Name, err)
+			continue
+		}
+
+		job.bot.SendMessageEmbed(channelId, group_update.CreateMessage(progress.Progress))
+	}
+}

@@ -28,7 +28,8 @@ func (app *Application) Initialize(cfg *hz_config.Config) {
 	app.discord = initialize.InitializeDiscord(cfg, logger)
 
 	userUpdateJob := job.NewUserUpdateJob(logger, gainedServiceResilient, hzResilient, app.discord, cfg.ValueOrPanic("channelId"))
-	app.scheduler = initialize.InitializeScheduler(userUpdateJob)
+	groupUpdateJob := job.NewGroupUpdateJob(logger, hzResilient, app.discord, cfg.ValueOrPanic("channelId"))
+	app.scheduler = initialize.InitializeScheduler(userUpdateJob, groupUpdateJob)
 
 	userUpdateCommand := user_update.NewUserUpdateCommand(logger, gainedService)
 	app.commands = []command.DiscordCommand{
