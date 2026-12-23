@@ -1,6 +1,9 @@
 package group_celebration
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 type theme struct {
 	name       string
@@ -133,6 +136,30 @@ var themes = []theme{
 		},
 	},
 	{
+		name:     "pimp",
+		keywords: []string{"pimp", "hustle", "hustler", "shrimp"},
+		cheers: []string{
+			"🎩 **%s** — handled, and the hat never once moved.",
+			"🪶 **%s**. Cane tapped twice, business concluded.",
+			"💜 **%s** cleared. The whole outfit eats tonight.",
+		},
+		praise: []string{
+			"**%s** ran the entire hustle while the rest of you admired your own reflections.",
+			"**%s** earned. Everyone else accessorised.",
+			"**%s** is the only one in this outfit who actually put in a shift.",
+		},
+		roasts: []string{
+			"**%s** contributed the energy of a man who owns one hat and no plan.",
+			"**%s** mostly posed. The cane is purely decorative, apparently.",
+			"**%s** brought the coat but forgot the hustle.",
+		},
+		idleRoasts: []string{
+			"**%s** gained nothing. All coat, no cane, no clue.",
+			"**%s** has not worked a single day since this goal was set. Pure ornament.",
+			"**%s** contributed absolutely bugger all and is still dressed like the boss.",
+		},
+	},
+	{
 		name:     "animal",
 		keywords: []string{"animal", "cat", "dog", "goblin", "frog", "bird", "wolf", "bear", "monkey", "duck", "zoo"},
 		cheers: []string{
@@ -158,15 +185,36 @@ var themes = []theme{
 	},
 }
 
+var themeWordSplitter = regexp.MustCompile("[^a-z]+")
+
 func themeFor(themeText string) theme {
 	text := strings.ToLower(themeText)
 	if strings.TrimSpace(text) == "" {
 		return genericTheme
 	}
 
+	words := make(map[string]bool)
+	for _, word := range themeWordSplitter.Split(text, -1) {
+		if word == "" {
+			continue
+		}
+
+		words[word] = true
+		if singular, ok := strings.CutSuffix(word, "s"); ok && singular != "" {
+			words[singular] = true
+		}
+	}
+
 	for _, candidate := range themes {
 		for _, keyword := range candidate.keywords {
-			if strings.Contains(text, keyword) {
+			if strings.Contains(keyword, " ") {
+				if strings.Contains(text, keyword) {
+					return candidate
+				}
+				continue
+			}
+
+			if words[keyword] {
 				return candidate
 			}
 		}

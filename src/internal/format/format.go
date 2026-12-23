@@ -5,6 +5,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 	"strings"
+	"time"
 )
 
 var printer = message.NewPrinter(language.English)
@@ -53,4 +54,33 @@ func Ordinal(value int) string {
 	}
 
 	return Int(value) + suffix
+}
+
+func Duration(d time.Duration) string {
+	if d < 0 {
+		d = 0
+	}
+
+	if d < time.Minute {
+		return "under a minute"
+	}
+
+	days := int(d.Hours()) / 24
+	hours := int(d.Hours()) % 24
+	minutes := int(d.Minutes()) % 60
+
+	switch {
+	case days >= 1:
+		if hours == 0 {
+			return fmt.Sprintf("%s %s", Int(days), Pluralise(days, "day", "days"))
+		}
+		return fmt.Sprintf("%s %s and %s %s", Int(days), Pluralise(days, "day", "days"), Int(hours), Pluralise(hours, "hour", "hours"))
+	case hours >= 1:
+		if minutes == 0 {
+			return fmt.Sprintf("%s %s", Int(hours), Pluralise(hours, "hour", "hours"))
+		}
+		return fmt.Sprintf("%s %s and %s %s", Int(hours), Pluralise(hours, "hour", "hours"), Int(minutes), Pluralise(minutes, "minute", "minutes"))
+	default:
+		return fmt.Sprintf("%s %s", Int(minutes), Pluralise(minutes, "minute", "minutes"))
+	}
 }

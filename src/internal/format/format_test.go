@@ -1,6 +1,9 @@
 package format
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestIntUsesThousandsSeparators(t *testing.T) {
 	if got := Int(3354099); got != "3,354,099" {
@@ -57,6 +60,43 @@ func TestOrdinal(t *testing.T) {
 	for value, expected := range cases {
 		if got := Ordinal(value); got != expected {
 			t.Fatalf("expected %q for %d, got %q", expected, value, got)
+		}
+	}
+}
+
+func TestDuration(t *testing.T) {
+	cases := map[time.Duration]string{
+		30 * time.Second:             "under a minute",
+		5 * time.Minute:              "5 minutes",
+		time.Minute:                  "1 minute",
+		2 * time.Hour:                "2 hours",
+		2*time.Hour + 30*time.Minute: "2 hours and 30 minutes",
+		24 * time.Hour:               "1 day",
+		12 * 24 * time.Hour:          "12 days",
+		3*24*time.Hour + 5*time.Hour: "3 days and 5 hours",
+	}
+
+	for d, expected := range cases {
+		if got := Duration(d); got != expected {
+			t.Fatalf("expected %q for %v, got %q", expected, d, got)
+		}
+	}
+}
+
+func TestDurationClampsNegativeValuesToUnderAMinute(t *testing.T) {
+	// A negative duration is not meaningful (it should never reach here in
+	// practice; callers are expected to guard against it), but Duration
+	// still needs to report something rather than silently misbehaving. It
+	// clamps to zero and reports "under a minute", the same as 0.
+	cases := []time.Duration{
+		-30 * time.Second,
+		-time.Minute,
+		-24 * time.Hour,
+	}
+
+	for _, d := range cases {
+		if got := Duration(d); got != "under a minute" {
+			t.Fatalf("expected %q for %v, got %q", "under a minute", d, got)
 		}
 	}
 }
