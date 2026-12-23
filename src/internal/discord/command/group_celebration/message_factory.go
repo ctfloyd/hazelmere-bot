@@ -36,6 +36,7 @@ func buildDescription(group api.Group, achievement api.GroupGoalAchievement) str
 	builder.WriteString(fmt.Sprintf(pick(flavour.cheers, seed), achievement.Goal.Describe()))
 	builder.WriteString("\n\n")
 	builder.WriteString(buildClimbLine(achievement))
+	builder.WriteString(buildChaseLine(achievement))
 
 	if breakdown := buildBreakdown(achievement); breakdown != "" {
 		builder.WriteString("\n**Who got us there**\n")
@@ -70,6 +71,30 @@ func buildClimbLine(achievement api.GroupGoalAchievement) string {
 	}
 
 	return line + ".\n"
+}
+
+func buildChaseLine(achievement api.GroupGoalAchievement) string {
+	started := achievement.ChaseStartedAt
+	if started.IsZero() {
+		started = achievement.Goal.StartedAt
+	}
+
+	if started.IsZero() || achievement.Goal.AchievedAt.IsZero() {
+		return ""
+	}
+
+	elapsed := achievement.Goal.AchievedAt.Sub(started)
+	if elapsed < 0 {
+		return ""
+	}
+
+	if achievement.FollowsGoalAchievedAt.IsZero() {
+		return fmt.Sprintf("Chased since %s — took **%s**.\n",
+			started.Format("Jan 2 2006"), format.Duration(elapsed))
+	}
+
+	return fmt.Sprintf("**%s** since the last goal fell on %s.\n",
+		format.Duration(elapsed), started.Format("Jan 2 2006"))
 }
 
 func buildBreakdown(achievement api.GroupGoalAchievement) string {
@@ -115,6 +140,10 @@ func buildCommentary(flavour theme, seed uint32, achievement api.GroupGoalAchiev
 
 	top := contributions[0]
 	bottom := contributions[len(contributions)-1]
+
+	if top.LevelsGained == 0 && top.ExperienceGained == 0 {
+		return ""
+	}
 
 	var builder strings.Builder
 	builder.WriteString(fmt.Sprintf(pick(flavour.praise, seed), top.RunescapeName))

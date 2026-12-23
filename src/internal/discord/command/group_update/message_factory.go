@@ -64,12 +64,7 @@ func buildPositionLine(progress api.GroupProgress) string {
 		return "Not currently placed on the group ironman hiscores.\n"
 	}
 
-	position := fmt.Sprintf("**Rank %s**", format.Int(progress.Rank))
-	if progress.Prestiged {
-		position += " ✨ *prestiged*"
-	}
-
-	return position + "\n"
+	return fmt.Sprintf("**Rank %s**\n", format.Int(progress.Rank))
 }
 
 func buildMovementLine(progress api.GroupProgress) string {
@@ -98,16 +93,14 @@ func buildMovementLine(progress api.GroupProgress) string {
 }
 
 func buildTotalsLine(progress api.GroupProgress) string {
-	line := fmt.Sprintf("%s %s total level · %s total xp\n",
-		constant.Emojis[api.ActivityTypeOverall],
-		format.Int(progress.TotalLevel),
-		format.Int64(progress.TotalXp))
+	line := fmt.Sprintf("%s %s total level\n", constant.Emojis[api.ActivityTypeOverall], format.Int(progress.TotalLevel))
+	line += fmt.Sprintf("%s total xp\n", format.Int64(progress.TotalXp))
 
 	if progress.HasBaseline && (progress.LevelsGained != 0 || progress.ExperienceGained != 0) {
-		line += fmt.Sprintf("Gained **%s** %s and **%s** xp.\n",
+		line += fmt.Sprintf("Gained **%s** %s\n",
 			format.Int(progress.LevelsGained),
-			format.Pluralise(progress.LevelsGained, "level", "levels"),
-			format.Int64(progress.ExperienceGained))
+			format.Pluralise(progress.LevelsGained, "level", "levels"))
+		line += fmt.Sprintf("Gained **%s** xp\n", format.Int64(progress.ExperienceGained))
 	}
 
 	return line
