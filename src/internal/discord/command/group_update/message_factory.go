@@ -8,9 +8,12 @@ import (
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/format"
 	"strings"
+	"time"
 )
 
 const embedColour = 2719929
+
+const staleAfter = 6 * time.Hour
 
 func CreateMessage(progress api.GroupProgress) command.DiscordMessage {
 	return command.DiscordMessage{
@@ -29,6 +32,7 @@ func CreateMessage(progress api.GroupProgress) command.DiscordMessage {
 func buildDescription(progress api.GroupProgress) string {
 	var builder strings.Builder
 
+	builder.WriteString(buildStalePrefix(progress))
 	builder.WriteString(buildPositionLine(progress))
 	builder.WriteString(buildMovementLine(progress))
 	builder.WriteString(buildTotalsLine(progress))
@@ -44,6 +48,15 @@ func buildDescription(progress api.GroupProgress) string {
 	}
 
 	return builder.String()
+}
+
+func buildStalePrefix(progress api.GroupProgress) string {
+	if progress.AsOf.IsZero() || time.Since(progress.AsOf) < staleAfter {
+		return ""
+	}
+
+	return fmt.Sprintf("_Standings could not be refreshed. Showing the last snapshot, from %s._\n\n",
+		progress.AsOf.Format("Jan 2 15:04 MST"))
 }
 
 func buildPositionLine(progress api.GroupProgress) string {
@@ -142,7 +155,7 @@ func buildGoalLine(progress api.GroupProgress) string {
 		return "*No goal set. Give the group something to chase.*\n"
 	}
 
-	if _, known := effectiveTarget(goal); !known {
+	if _, known := goal.EffectiveTargetRank(); !known {
 		return fmt.Sprintf("🎯 Goal: **%s** — waiting on their position to show up on the hiscores.\n", goal.Describe())
 	}
 
@@ -158,19 +171,4 @@ func buildGoalLine(progress api.GroupProgress) string {
 		goal.Describe(),
 		format.Int(progress.PositionsToGoal),
 		format.Pluralise(progress.PositionsToGoal, "place", "places"))
-}
-
-func effectiveTarget(goal *api.GroupGoal) (int, bool) {
-	if goal.Type == api.GroupGoalTypeGroup {
-		if goal.TargetGroupRank <= 0 {
-			return 0, false
-		}
-		return goal.TargetGroupRank - 1, true
-	}
-
-	if goal.TargetRank <= 0 {
-		return 0, false
-	}
-
-	return goal.TargetRank, true
 }

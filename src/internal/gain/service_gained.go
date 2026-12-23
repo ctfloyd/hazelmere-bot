@@ -51,14 +51,25 @@ func (gs *gainedService) CalculateUserGains(username string, duration int, unit 
 	}
 
 	var newSnapshot api.HiscoreSnapshot
+	stale := false
 	latest, err := gs.hazelmere.Worker.GenerateSnapshotOnDemand(userId)
 	if err != nil {
-		if errors.Is(err, client.ErrHiscoreTimeout) || errors.Is(err, context.DeadlineExceeded) {
-			return UserGains{}, ErrHiscoreTimeout
+		fallback, fallbackErr := gs.hazelmere.Snapshot.GetSnapshotForUserNearestTimestamp(userId, time.Now().UnixMilli())
+		if fallbackErr != nil {
+			if errors.Is(err, client.ErrHiscoreTimeout) || errors.Is(err, context.DeadlineExceeded) {
+				return UserGains{}, ErrHiscoreTimeout
+			}
+			return UserGains{}, errors.Join(errors.New("generate snapshot on demand"), err)
 		}
-		return UserGains{}, errors.Join(errors.New("generate snapshot on demand"), err)
+
+		gs.logger.WarnArgs(context.Background(),
+			"Could not reach the hiscores for (%s); falling back to the snapshot taken at %s: %v",
+			username, fallback.Snapshot.Timestamp.Format(time.RFC3339), err)
+		newSnapshot = fallback.Snapshot
+		stale = true
+	} else {
+		newSnapshot = latest.Snapshot
 	}
-	newSnapshot = latest.Snapshot
 
 	var oldSnapshot api.HiscoreSnapshot
 	timestamp := time.Now().Add(time.Duration(-1*duration) * d)
@@ -71,6 +82,8 @@ func (gs *gainedService) CalculateUserGains(username string, duration int, unit 
 	gains := UserGains{
 		Skills: make(map[api.ActivityType]Gain),
 		Bosses: make(map[api.ActivityType]Gain),
+		Stale:  stale,
+		AsOf:   newSnapshot.Timestamp,
 	}
 
 	p := message.NewPrinter(language.English)
