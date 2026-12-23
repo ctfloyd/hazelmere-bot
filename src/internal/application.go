@@ -3,6 +3,7 @@ package internal
 import (
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command/group_command"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command/user_update"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/gain"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/initialize"
@@ -31,9 +32,13 @@ func (app *Application) Initialize(cfg *hz_config.Config) {
 	groupUpdateJob := job.NewGroupUpdateJob(logger, hzResilient, app.discord, cfg.ValueOrPanic("channelId"))
 	app.scheduler = initialize.InitializeScheduler(userUpdateJob, groupUpdateJob)
 
+	groupCommandService := group_command.NewGroupCommandService(hz)
+
 	userUpdateCommand := user_update.NewUserUpdateCommand(logger, gainedService)
 	app.commands = []command.DiscordCommand{
 		userUpdateCommand,
+		group_command.NewGroupRankCommand(logger, groupCommandService),
+		group_command.NewGroupGoalCommand(logger, groupCommandService),
 	}
 }
 
