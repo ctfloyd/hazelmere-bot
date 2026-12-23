@@ -4,11 +4,12 @@ import (
 	"github.com/ctfloyd/hazelmere-bot/src/internal/job"
 	"github.com/go-co-op/gocron/v2"
 	"time"
-	_ "time/tzdata" // required for railway deployments
+	_ "time/tzdata"
 )
 
 func InitializeScheduler(
 	userUpdateJob *job.UserUpdateJob,
+	groupUpdateJob *job.GroupUpdateJob,
 ) gocron.Scheduler {
 	location, err := time.LoadLocation("America/Chicago")
 	if err != nil {
@@ -28,6 +29,15 @@ func InitializeScheduler(
 	_, err = scheduler.NewJob(
 		everyDayAtSixAm,
 		gocron.NewTask(userUpdateJob.Run),
+	)
+
+	if err != nil {
+		panic(err)
+	}
+
+	_, err = scheduler.NewJob(
+		everyDayAtSixAm,
+		gocron.NewTask(groupUpdateJob.Run),
 	)
 
 	if err != nil {

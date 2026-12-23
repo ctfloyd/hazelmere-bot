@@ -4,7 +4,7 @@ go 1.25.5
 
 require (
 	github.com/bwmarrin/discordgo v0.28.1
-	github.com/ctfloyd/hazelmere-api v0.8.0
+	github.com/ctfloyd/hazelmere-api v0.11.0
 	github.com/ctfloyd/hazelmere-commons v0.0.22
 	github.com/go-co-op/gocron/v2 v2.16.1
 	golang.org/x/text v0.32.0
