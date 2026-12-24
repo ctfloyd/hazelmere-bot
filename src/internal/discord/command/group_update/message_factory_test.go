@@ -206,3 +206,76 @@ func TestMessageTitleNamesTheGroup(t *testing.T) {
 		t.Fatalf("expected the group name in the title, got %q", message.Embeds[0].Title)
 	}
 }
+
+func TestMessageSeparatesTotalsFromGains(t *testing.T) {
+	body := render(baseProgress())
+
+	// A blank line must sit between the running totals and what was gained.
+	if !strings.Contains(body, "total xp\n\n⬆️") {
+		t.Fatalf("expected a blank line between total xp and the gains, got:\n%s", body)
+	}
+}
+
+func TestMessagePrefixesGainsWithAnUpArrow(t *testing.T) {
+	body := render(baseProgress())
+
+	if !strings.Contains(body, "⬆️ Gained **11** levels") {
+		t.Fatalf("expected the level gain to carry an up arrow, got:\n%s", body)
+	}
+	if !strings.Contains(body, "⬆️ Gained **1,250,000** xp") {
+		t.Fatalf("expected the xp gain to carry an up arrow, got:\n%s", body)
+	}
+}
+
+func TestMessageNamesTheGroupHoldingTheTarget(t *testing.T) {
+	progress := baseProgress()
+	progress.ActiveGoal = &api.GroupGoal{
+		Type: api.GroupGoalTypePosition, TargetRank: 350,
+		TargetHolderName: "innit4glory", TargetHolderTotalLevel: 5464,
+	}
+	progress.PositionsToGoal = 24
+	progress.LevelsToGoal = 54
+
+	body := render(progress)
+
+	if !strings.Contains(body, "innit4glory") {
+		t.Fatalf("expected the holder to be named, got:\n%s", body)
+	}
+	if !strings.Contains(body, "5,464 total level") {
+		t.Fatalf("expected the holder's total level, got:\n%s", body)
+	}
+	if !strings.Contains(body, "**54** total levels to catch them") {
+		t.Fatalf("expected the level gap, got:\n%s", body)
+	}
+}
+
+func TestMessageOmitsHolderWhenNotYetObserved(t *testing.T) {
+	progress := baseProgress()
+	progress.ActiveGoal = &api.GroupGoal{Type: api.GroupGoalTypePosition, TargetRank: 350}
+	progress.PositionsToGoal = 24
+
+	body := render(progress)
+
+	if strings.Contains(body, "Currently held by") {
+		t.Fatalf("expected no holder line before the worker has observed one, got:\n%s", body)
+	}
+}
+
+func TestMessageOmitsLevelGapWhenAlreadyAheadOnLevels(t *testing.T) {
+	progress := baseProgress()
+	progress.ActiveGoal = &api.GroupGoal{
+		Type: api.GroupGoalTypePosition, TargetRank: 350,
+		TargetHolderName: "innit4glory", TargetHolderTotalLevel: 5400,
+	}
+	progress.PositionsToGoal = 24
+	progress.LevelsToGoal = 0
+
+	body := render(progress)
+
+	if !strings.Contains(body, "innit4glory") {
+		t.Fatalf("expected the holder to still be named, got:\n%s", body)
+	}
+	if strings.Contains(body, "to catch them") {
+		t.Fatalf("expected no level gap when ahead on levels, got:\n%s", body)
+	}
+}
