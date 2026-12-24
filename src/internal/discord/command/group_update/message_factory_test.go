@@ -279,3 +279,225 @@ func TestMessageOmitsLevelGapWhenAlreadyAheadOnLevels(t *testing.T) {
 		t.Fatalf("expected no level gap when ahead on levels, got:\n%s", body)
 	}
 }
+
+func TestMessageOmitsPassedGroupsSectionWhenNoneWerePassed(t *testing.T) {
+	without := render(baseProgress())
+
+	progress := baseProgress()
+	progress.PassedGroups = nil
+	progress.RivalAhead = nil
+	with := render(progress)
+
+	if without != with {
+		t.Fatalf("expected the message to be unchanged without passed groups, got:\n%s\nvs:\n%s", without, with)
+	}
+	if strings.Contains(without, "🎩") || strings.Contains(without, "Also stepped over") {
+		t.Fatalf("expected no passed-groups content by default, got:\n%s", without)
+	}
+}
+
+func TestMessageHeadlinesASinglePassedGroup(t *testing.T) {
+	progress := baseProgress()
+	progress.Group = api.Group{Id: "group-1", Name: "PIMPSHRIMP", Size: 5, Theme: "pimps"}
+	progress.Rank = 374
+	progress.PassedGroups = []api.PassedGroup{
+		{Name: "quadraxis", PreviousRank: 375, CurrentRank: 375},
+	}
+
+	body := render(progress)
+
+	if !strings.Contains(body, "🎩 **PIMPSHRIMP passed quadraxis!**") {
+		t.Fatalf("expected the headline to name the passed group, got:\n%s", body)
+	}
+	if strings.Contains(body, "Also stepped over") {
+		t.Fatalf("expected no also-line for a single passed group, got:\n%s", body)
+	}
+}
+
+func TestMessageListsUpToTwoMoreAfterTheHeadline(t *testing.T) {
+	progress := baseProgress()
+	progress.Group = api.Group{Id: "group-1", Name: "PIMPSHRIMP", Size: 5, Theme: "pimps"}
+	progress.Rank = 374
+	progress.PassedGroups = []api.PassedGroup{
+		{Name: "quadraxis", CurrentRank: 375},
+		{Name: "tumor timmys", CurrentRank: 376},
+		{Name: "third group", CurrentRank: 377},
+	}
+
+	body := render(progress)
+
+	if !strings.Contains(body, "🎩 **PIMPSHRIMP passed quadraxis!**") {
+		t.Fatalf("expected quadraxis to headline (first in the sorted list), got:\n%s", body)
+	}
+	if !strings.Contains(body, "Also stepped over **tumor timmys** (376) and **third group** (377).") {
+		t.Fatalf("expected both remaining groups named with their ranks, got:\n%s", body)
+	}
+}
+
+func TestMessageCapsAtThreeNamedGroupsAndNotesTheRemainder(t *testing.T) {
+	progress := baseProgress()
+	progress.Group = api.Group{Id: "group-1", Name: "PIMPSHRIMP", Size: 5, Theme: "pimps"}
+	progress.Rank = 374
+	progress.PassedGroups = []api.PassedGroup{
+		{Name: "quadraxis", CurrentRank: 375},
+		{Name: "tumor timmys", CurrentRank: 376},
+		{Name: "third group", CurrentRank: 377},
+		{Name: "fourth group", CurrentRank: 378},
+		{Name: "fifth group", CurrentRank: 379},
+		{Name: "sixth group", CurrentRank: 380},
+	}
+
+	body := render(progress)
+
+	if !strings.Contains(body, "Also stepped over **tumor timmys** (376) and **third group** (377), and 3 more.") {
+		t.Fatalf("expected only 2 more named plus a remainder count, got:\n%s", body)
+	}
+}
+
+func TestMessageHeadlinePriorityHonoursHeadlinePassed(t *testing.T) {
+	progress := baseProgress()
+	progress.Group = api.Group{Id: "group-1", Name: "PIMPSHRIMP", Size: 5, Theme: "pimps"}
+	progress.Rank = 374
+	progress.PassedGroups = []api.PassedGroup{
+		{Name: "quadraxis", CurrentRank: 375},
+		{Name: "tumor timmys", CurrentRank: 376},
+	}
+	progress.HeadlinePassed = "tumor timmys"
+
+	body := render(progress)
+
+	if !strings.Contains(body, "🎩 **PIMPSHRIMP passed tumor timmys!**") {
+		t.Fatalf("expected HeadlinePassed to take priority over the first entry, got:\n%s", body)
+	}
+	if !strings.Contains(body, "Also stepped over **quadraxis** (375).") {
+		t.Fatalf("expected the non-headline entry to appear in the also-line, got:\n%s", body)
+	}
+}
+
+func TestMessageHeadlineFallsBackToFirstEntryWhenHeadlinePassedEmpty(t *testing.T) {
+	progress := baseProgress()
+	progress.Group = api.Group{Id: "group-1", Name: "PIMPSHRIMP", Size: 5, Theme: "pimps"}
+	progress.Rank = 374
+	progress.PassedGroups = []api.PassedGroup{
+		{Name: "quadraxis", CurrentRank: 375},
+		{Name: "tumor timmys", CurrentRank: 376},
+	}
+	progress.HeadlinePassed = ""
+
+	body := render(progress)
+
+	if !strings.Contains(body, "🎩 **PIMPSHRIMP passed quadraxis!**") {
+		t.Fatalf("expected the first entry to headline without HeadlinePassed, got:\n%s", body)
+	}
+}
+
+func TestMessageHeadlinePlaceholderGroupSkipsRoastButKeepsHeadline(t *testing.T) {
+	progress := baseProgress()
+	progress.Group = api.Group{Id: "group-1", Name: "PIMPSHRIMP", Size: 5, Theme: "pimps"}
+	progress.Rank = 374
+	progress.PassedGroups = []api.PassedGroup{
+		{Name: "Group name not set", CurrentRank: 375},
+	}
+
+	body := render(progress)
+
+	if !strings.Contains(body, "🎩 **PIMPSHRIMP passed *an unnamed group*!**") {
+		t.Fatalf("expected the placeholder to render italic and unbolded, got:\n%s", body)
+	}
+	if strings.Contains(body, "Group name not set") {
+		t.Fatalf("expected the raw placeholder text to never be shown, got:\n%s", body)
+	}
+}
+
+func TestMessageAlsoLinePlaceholderGroupRendersAsUnnamed(t *testing.T) {
+	progress := baseProgress()
+	progress.Group = api.Group{Id: "group-1", Name: "PIMPSHRIMP", Size: 5, Theme: "pimps"}
+	progress.Rank = 374
+	progress.PassedGroups = []api.PassedGroup{
+		{Name: "headliner", CurrentRank: 374},
+		{Name: "quadraxis", CurrentRank: 375},
+		{Name: "Group name not set", CurrentRank: 376},
+	}
+	progress.HeadlinePassed = "headliner"
+
+	body := render(progress)
+
+	if !strings.Contains(body, "Also stepped over **quadraxis** (375) and *an unnamed group* (376).") {
+		t.Fatalf("expected the placeholder in the also-line to render as an unnamed group, got:\n%s", body)
+	}
+}
+
+func TestMessageRivalAheadRendersNextUpLine(t *testing.T) {
+	progress := baseProgress()
+	progress.Rank = 374
+	progress.TotalLevel = 5410
+	progress.RivalAhead = &api.GroupNeighbour{Rank: 373, Name: "ijzeremannen", TotalLevel: 5411}
+
+	body := render(progress)
+
+	if !strings.Contains(body, "👀 Next up: **ijzeremannen** at rank 373 — 1 total level ahead.") {
+		t.Fatalf("expected the next-up line with the level gap, got:\n%s", body)
+	}
+}
+
+func TestMessageRivalAheadOmitsLevelGapWhenNotAhead(t *testing.T) {
+	progress := baseProgress()
+	progress.Rank = 374
+	progress.TotalLevel = 5410
+	progress.RivalAhead = &api.GroupNeighbour{Rank: 373, Name: "ijzeremannen", TotalLevel: 5410}
+
+	body := render(progress)
+
+	if !strings.Contains(body, "👀 Next up: **ijzeremannen** at rank 373.") {
+		t.Fatalf("expected no level gap when the rival isn't actually ahead on levels, got:\n%s", body)
+	}
+	if strings.Contains(body, "ahead.") {
+		t.Fatalf("expected no 'ahead' phrasing without a level gap, got:\n%s", body)
+	}
+}
+
+func TestMessageRivalAheadAbsentOmitsNextUpLine(t *testing.T) {
+	progress := baseProgress()
+	progress.RivalAhead = nil
+
+	body := render(progress)
+
+	if strings.Contains(body, "Next up:") {
+		t.Fatalf("expected no next-up line without a rival, got:\n%s", body)
+	}
+}
+
+func TestMessageRivalAheadWorksWithoutABaseline(t *testing.T) {
+	progress := baseProgress()
+	progress.HasBaseline = false
+	progress.PositionsGained = 0
+	progress.LevelsGained = 0
+	progress.ExperienceGained = 0
+	progress.RivalAhead = &api.GroupNeighbour{Rank: 373, Name: "ijzeremannen", TotalLevel: 5411}
+	progress.TotalLevel = 5410
+
+	body := render(progress)
+
+	if !strings.Contains(body, "👀 Next up: **ijzeremannen** at rank 373 — 1 total level ahead.") {
+		t.Fatalf("expected the next-up line to render even without a baseline, got:\n%s", body)
+	}
+}
+
+func TestMessageUnrankedStillRendersPassedGroupsAndRivalIfPresent(t *testing.T) {
+	progress := baseProgress()
+	progress.Rank = api.UnrankedGroupRank
+	progress.PassedGroups = []api.PassedGroup{{Name: "quadraxis", CurrentRank: 375}}
+	progress.RivalAhead = &api.GroupNeighbour{Rank: 373, Name: "ijzeremannen", TotalLevel: 5411}
+
+	body := render(progress)
+
+	if !strings.Contains(body, "Not currently placed") {
+		t.Fatalf("expected the unranked line to still be shown, got:\n%s", body)
+	}
+	if !strings.Contains(body, "🎩") {
+		t.Fatalf("expected the passed-groups section to still render, got:\n%s", body)
+	}
+	if !strings.Contains(body, "Next up:") {
+		t.Fatalf("expected the rival-ahead line to still render, got:\n%s", body)
+	}
+}

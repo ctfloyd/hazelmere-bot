@@ -7,6 +7,8 @@ import (
 	"github.com/ctfloyd/hazelmere-bot/src/internal/constant"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/format"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/theme"
+	"hash/fnv"
 	"strings"
 	"time"
 )
@@ -35,6 +37,7 @@ func buildDescription(progress api.GroupProgress) string {
 	builder.WriteString(buildStalePrefix(progress))
 	builder.WriteString(buildPositionLine(progress))
 	builder.WriteString(buildMovementLine(progress))
+	builder.WriteString(buildPassedGroupsSection(progress))
 	builder.WriteString(buildTotalsLine(progress))
 
 	if contributions := buildContributions(progress); contributions != "" {
@@ -90,6 +93,128 @@ func buildMovementLine(progress api.GroupProgress) string {
 	default:
 		return "➡️ Holding position.\n"
 	}
+}
+
+const placeholderGroupNameMarker = "group name not set"
+
+func isPlaceholderGroupName(name string) bool {
+	return strings.EqualFold(strings.TrimSpace(name), placeholderGroupNameMarker)
+}
+
+func boldOrUnnamed(name string) string {
+	if isPlaceholderGroupName(name) {
+		return "*an unnamed group*"
+	}
+
+	return fmt.Sprintf("**%s**", name)
+}
+
+func buildPassedGroupsSection(progress api.GroupProgress) string {
+	var parts []string
+
+	if passedLine := buildPassedGroupsLine(progress); passedLine != "" {
+		parts = append(parts, passedLine)
+	}
+	if rivalLine := buildRivalAheadLine(progress); rivalLine != "" {
+		parts = append(parts, rivalLine)
+	}
+
+	if len(parts) == 0 {
+		return ""
+	}
+
+	return "\n" + strings.Join(parts, "\n\n") + "\n"
+}
+
+func buildPassedGroupsLine(progress api.GroupProgress) string {
+	if len(progress.PassedGroups) == 0 {
+		return ""
+	}
+
+	headline, rest := splitHeadline(progress)
+
+	headlineTarget := headline.Name
+	if isPlaceholderGroupName(headline.Name) {
+		headlineTarget = "*an unnamed group*"
+	}
+
+	lines := []string{fmt.Sprintf("🎩 **%s passed %s!**", progress.Group.Name, headlineTarget)}
+
+	if !isPlaceholderGroupName(headline.Name) {
+		flavour := theme.For(progress.Group.Theme)
+		seed := seedFor(progress.Group.Id, progress.Rank)
+		lines = append(lines, fmt.Sprintf(theme.Pick(flavour.Passed, seed), headline.Name))
+	}
+
+	if alsoLine := buildAlsoStoleLine(rest); alsoLine != "" {
+		lines = append(lines, alsoLine)
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+func splitHeadline(progress api.GroupProgress) (api.PassedGroup, []api.PassedGroup) {
+	passed := progress.PassedGroups
+
+	if progress.HeadlinePassed != "" {
+		for i, group := range passed {
+			if group.Name == progress.HeadlinePassed {
+				rest := make([]api.PassedGroup, 0, len(passed)-1)
+				rest = append(rest, passed[:i]...)
+				rest = append(rest, passed[i+1:]...)
+				return group, rest
+			}
+		}
+	}
+
+	return passed[0], passed[1:]
+}
+
+func buildAlsoStoleLine(rest []api.PassedGroup) string {
+	if len(rest) == 0 {
+		return ""
+	}
+
+	shown := rest
+	remainder := 0
+	if len(rest) > 2 {
+		shown = rest[:2]
+		remainder = len(rest) - 2
+	}
+
+	names := make([]string, len(shown))
+	for i, group := range shown {
+		names[i] = fmt.Sprintf("%s (%s)", boldOrUnnamed(group.Name), format.Int(group.CurrentRank))
+	}
+
+	line := "Also stepped over " + format.List(names)
+	if remainder > 0 {
+		line += fmt.Sprintf(", and %s more", format.Int(remainder))
+	}
+
+	return line + "."
+}
+
+func buildRivalAheadLine(progress api.GroupProgress) string {
+	rival := progress.RivalAhead
+	if rival == nil {
+		return ""
+	}
+
+	line := fmt.Sprintf("👀 Next up: %s at rank %s", boldOrUnnamed(rival.Name), format.Int(rival.Rank))
+
+	if rival.TotalLevel > progress.TotalLevel {
+		gap := rival.TotalLevel - progress.TotalLevel
+		line += fmt.Sprintf(" — %s total %s ahead", format.Int(gap), format.Pluralise(gap, "level", "levels"))
+	}
+
+	return line + "."
+}
+
+func seedFor(groupId string, rank int) uint32 {
+	hash := fnv.New32a()
+	_, _ = hash.Write([]byte(fmt.Sprintf("%s-%d", groupId, rank)))
+	return hash.Sum32()
 }
 
 func buildTotalsLine(progress api.GroupProgress) string {

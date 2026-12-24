@@ -6,6 +6,7 @@ import (
 	"github.com/ctfloyd/hazelmere-api/src/pkg/api"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/format"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/theme"
 	"hash/fnv"
 	"strings"
 )
@@ -27,13 +28,13 @@ func CreateMessage(group api.Group, achievement api.GroupGoalAchievement) comman
 }
 
 func buildDescription(group api.Group, achievement api.GroupGoalAchievement) string {
-	flavour := themeFor(group.Theme)
+	flavour := theme.For(group.Theme)
 
 	seed := seedFor(achievement.Goal.Id)
 
 	var builder strings.Builder
 
-	builder.WriteString(fmt.Sprintf(pick(flavour.cheers, seed), achievement.Goal.Describe()))
+	builder.WriteString(fmt.Sprintf(theme.Pick(flavour.Cheers, seed), achievement.Goal.Describe()))
 	builder.WriteString("\n\n")
 	builder.WriteString(buildClimbLine(achievement))
 	builder.WriteString(buildChaseLine(achievement))
@@ -132,7 +133,7 @@ func positionMarker(index int) string {
 	}
 }
 
-func buildCommentary(flavour theme, seed uint32, achievement api.GroupGoalAchievement) string {
+func buildCommentary(flavour theme.Theme, seed uint32, achievement api.GroupGoalAchievement) string {
 	contributions := achievement.Contributions
 	if len(contributions) < 2 {
 		return ""
@@ -146,13 +147,13 @@ func buildCommentary(flavour theme, seed uint32, achievement api.GroupGoalAchiev
 	}
 
 	var builder strings.Builder
-	builder.WriteString(fmt.Sprintf(pick(flavour.praise, seed), top.RunescapeName))
+	builder.WriteString(fmt.Sprintf(theme.Pick(flavour.Praise, seed), top.RunescapeName))
 	builder.WriteString("\n")
 
 	if bottom.LevelsGained == 0 && bottom.ExperienceGained == 0 {
-		builder.WriteString(fmt.Sprintf(pick(flavour.idleRoasts, seed), bottom.RunescapeName))
+		builder.WriteString(fmt.Sprintf(theme.Pick(flavour.IdleRoasts, seed), bottom.RunescapeName))
 	} else {
-		builder.WriteString(fmt.Sprintf(pick(flavour.roasts, seed), bottom.RunescapeName))
+		builder.WriteString(fmt.Sprintf(theme.Pick(flavour.Roasts, seed), bottom.RunescapeName))
 	}
 	builder.WriteString("\n")
 
