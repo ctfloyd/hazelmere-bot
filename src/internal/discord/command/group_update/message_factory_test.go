@@ -244,8 +244,43 @@ func TestMessageNamesTheGroupHoldingTheTarget(t *testing.T) {
 	if !strings.Contains(body, "5,464 total level") {
 		t.Fatalf("expected the holder's total level, got:\n%s", body)
 	}
-	if !strings.Contains(body, "**54** total levels to catch them") {
-		t.Fatalf("expected the level gap, got:\n%s", body)
+	if !strings.Contains(body, "**24** places and **54** total levels to go") {
+		t.Fatalf("expected the level gap on the goal line, got:\n%s", body)
+	}
+}
+
+func TestGoalLineOmitsTheLevelGapWhenUnknown(t *testing.T) {
+	progress := baseProgress()
+	progress.ActiveGoal = &api.GroupGoal{
+		Type: api.GroupGoalTypePosition, TargetRank: 350,
+		TargetHolderName: "innit4glory", TargetHolderTotalLevel: 5464,
+	}
+	progress.PositionsToGoal = 24
+	progress.LevelsToGoal = 0
+
+	body := render(progress)
+
+	if !strings.Contains(body, "**24** places to go") {
+		t.Fatalf("expected the places to go, got:\n%s", body)
+	}
+	if strings.Contains(body, "total levels to go") {
+		t.Fatalf("expected no level gap when it is unknown, got:\n%s", body)
+	}
+}
+
+func TestGoalLineUsesSingularForOneLevel(t *testing.T) {
+	progress := baseProgress()
+	progress.ActiveGoal = &api.GroupGoal{
+		Type: api.GroupGoalTypePosition, TargetRank: 350,
+		TargetHolderName: "innit4glory", TargetHolderTotalLevel: 5411,
+	}
+	progress.PositionsToGoal = 1
+	progress.LevelsToGoal = 1
+
+	body := render(progress)
+
+	if !strings.Contains(body, "**1** place and **1** total level to go") {
+		t.Fatalf("expected singular place and level, got:\n%s", body)
 	}
 }
 
