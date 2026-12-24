@@ -4,8 +4,8 @@ go 1.27.5
 
 require (
 	github.com/bwmarrin/discordgo v0.28.1
-	github.com/ctfloyd/hazelmere-api v0.9.0
-	github.com/ctfloyd/hazelmere-commons v0.0.24-0.20261224010114-5b21720c5218
+	github.com/ctfloyd/hazelmere-api v0.10.0
+	github.com/ctfloyd/hazelmere-commons v0.0.22
 	github.com/go-co-op/gocron/v2 v2.16.1
 	go.opentelemetry.io/otel v1.39.0
 	go.opentelemetry.io/otel/metric v1.39.0

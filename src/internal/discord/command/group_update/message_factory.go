@@ -97,10 +97,11 @@ func buildTotalsLine(progress api.GroupProgress) string {
 	line += fmt.Sprintf("%s total xp\n", format.Int64(progress.TotalXp))
 
 	if progress.HasBaseline && (progress.LevelsGained != 0 || progress.ExperienceGained != 0) {
-		line += fmt.Sprintf("Gained **%s** %s\n",
+		line += "\n"
+		line += fmt.Sprintf("⬆️ Gained **%s** %s\n",
 			format.Int(progress.LevelsGained),
 			format.Pluralise(progress.LevelsGained, "level", "levels"))
-		line += fmt.Sprintf("Gained **%s** xp\n", format.Int64(progress.ExperienceGained))
+		line += fmt.Sprintf("⬆️ Gained **%s** xp\n", format.Int64(progress.ExperienceGained))
 	}
 
 	return line
@@ -160,8 +161,32 @@ func buildGoalLine(progress api.GroupProgress) string {
 		return fmt.Sprintf("🎯 Goal: **%s** — within reach.\n", goal.Describe())
 	}
 
-	return fmt.Sprintf("🎯 Goal: **%s** — **%s** %s to go.\n",
+	line := fmt.Sprintf("🎯 Goal: **%s** — **%s** %s to go.\n",
 		goal.Describe(),
 		format.Int(progress.PositionsToGoal),
 		format.Pluralise(progress.PositionsToGoal, "place", "places"))
+
+	return line + buildHolderLine(progress)
+}
+
+func buildHolderLine(progress api.GroupProgress) string {
+	goal := progress.ActiveGoal
+	if goal.TargetHolderName == "" {
+		return ""
+	}
+
+	if goal.TargetHolderTotalLevel <= 0 {
+		return fmt.Sprintf("    Currently held by **%s**.\n", goal.TargetHolderName)
+	}
+
+	line := fmt.Sprintf("    Currently held by **%s** on %s total level.\n",
+		goal.TargetHolderName, format.Int(goal.TargetHolderTotalLevel))
+
+	if progress.LevelsToGoal > 0 {
+		line += fmt.Sprintf("    **%s** total %s to catch them.\n",
+			format.Int(progress.LevelsToGoal),
+			format.Pluralise(progress.LevelsToGoal, "level", "levels"))
+	}
+
+	return line
 }
