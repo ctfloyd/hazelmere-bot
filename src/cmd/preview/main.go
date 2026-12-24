@@ -95,8 +95,12 @@ func sampleProgress(group api.Group) api.GroupProgress {
 			{RunescapeName: "Khexar", Level: 2376, Experience: 559597035},
 			{RunescapeName: "Maximoff", Level: 2376, Experience: 497218572},
 		},
-		ActiveGoal:      &api.GroupGoal{Id: "goal-1", Type: api.GroupGoalTypePosition, TargetRank: 350, Status: api.GroupGoalStatusActive},
+		ActiveGoal: &api.GroupGoal{
+			Id: "goal-1", Type: api.GroupGoalTypePosition, TargetRank: 350, Status: api.GroupGoalStatusActive,
+			TargetHolderName: "innit4glory", TargetHolderTotalLevel: 11934,
+		},
 		PositionsToGoal: 42,
+		LevelsToGoal:    54,
 	}
 }
 
