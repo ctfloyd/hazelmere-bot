@@ -3,18 +3,20 @@ package discord
 import (
 	"context"
 	"errors"
+	"time"
+
 	"github.com/bwmarrin/discordgo"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command"
-	"github.com/ctfloyd/hazelmere-commons/pkg/hz_logger"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/foundation/monitor"
 )
 
 type Bot struct {
-	logger  hz_logger.Logger
+	monitor *monitor.Monitor
 	session *discordgo.Session
 }
 
-func NewBot(logger hz_logger.Logger, session *discordgo.Session) *Bot {
-	return &Bot{logger: logger, session: session}
+func NewBot(mon *monitor.Monitor, session *discordgo.Session) *Bot {
+	return &Bot{monitor: mon, session: session}
 }
 
 func (bot *Bot) Run(commands []command.DiscordCommand) {
@@ -33,10 +35,25 @@ func (bot *Bot) Run(commands []command.DiscordCommand) {
 	bot.session.AddHandler(func(discord *discordgo.Session, i *discordgo.InteractionCreate) {
 		for _, discordCommand := range commands {
 			if i.ApplicationCommandData().Name == discordCommand.Name {
-				discordCommand.Handler.HandleCommand(discord, i)
+				bot.handleCommand(discordCommand, discord, i)
 			}
 		}
 	})
+}
+
+func (bot *Bot) handleCommand(discordCommand command.DiscordCommand, session *discordgo.Session, interaction *discordgo.InteractionCreate) {
+	start := time.Now()
+	outcome := "success"
+
+	defer func() {
+		if r := recover(); r != nil {
+			outcome = "panic"
+			bot.monitor.Logger().ErrorArgs(context.Background(), "Command (%s) panicked: %v", discordCommand.Name, r)
+		}
+		bot.monitor.Metrics().RecordCommand(context.Background(), discordCommand.Name, outcome, time.Since(start))
+	}()
+
+	discordCommand.Handler.HandleCommand(session, interaction)
 }
 
 func (bot *Bot) SendMessageEmbed(channelId string, message command.DiscordMessage) {
@@ -44,20 +61,29 @@ func (bot *Bot) SendMessageEmbed(channelId string, message command.DiscordMessag
 }
 
 func (bot *Bot) SendMessageEmbedWithResult(channelId string, message command.DiscordMessage) error {
+	start := time.Now()
+
 	if bot.session == nil {
-		bot.logger.WarnArgs(context.Background(), "Tried to send a message but session is nil")
+		bot.monitor.Logger().WarnArgs(context.Background(), "Tried to send a message but session is nil")
+		bot.monitor.Metrics().RecordMessageSent(context.Background(), "error", time.Since(start))
 		return errors.New("discord session is not open")
 	}
 
+	outcome := "success"
+	var sendErr error
 	for _, embed := range message.Embeds {
 		_, err := bot.session.ChannelMessageSendEmbed(channelId, embed)
 		if err != nil {
-			bot.logger.ErrorArgs(context.Background(), "Tried to send a message but could not send embed: %v", err)
-			return err
+			bot.monitor.Logger().ErrorArgs(context.Background(), "Tried to send a message but could not send embed: %v", err)
+			outcome = "error"
+			if sendErr == nil {
+				sendErr = err
+			}
 		}
 	}
 
-	return nil
+	bot.monitor.Metrics().RecordMessageSent(context.Background(), outcome, time.Since(start))
+	return sendErr
 }
 
 func (bot *Bot) Cleanup() {

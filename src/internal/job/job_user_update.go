@@ -5,12 +5,12 @@ import (
 	"github.com/ctfloyd/hazelmere-api/src/pkg/client"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command/user_update"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/foundation/monitor"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/gain"
-	"github.com/ctfloyd/hazelmere-commons/pkg/hz_logger"
 )
 
 type UserUpdateJob struct {
-	logger            hz_logger.Logger
+	monitor           *monitor.Monitor
 	gainedService     gain.GainedService
 	hazelmere         *client.Hazelmere
 	bot               *discord.Bot
@@ -18,14 +18,14 @@ type UserUpdateJob struct {
 }
 
 func NewUserUpdateJob(
-	logger hz_logger.Logger,
+	mon *monitor.Monitor,
 	gainedService gain.GainedService,
 	hazelmere *client.Hazelmere,
 	bot *discord.Bot,
 	fallbackChannelId string,
 ) *UserUpdateJob {
 	return &UserUpdateJob{
-		logger:            logger,
+		monitor:           mon,
 		gainedService:     gainedService,
 		hazelmere:         hazelmere,
 		bot:               bot,
@@ -33,33 +33,32 @@ func NewUserUpdateJob(
 	}
 }
 
-func (job *UserUpdateJob) Run() {
-	ctx := context.Background()
+func (job *UserUpdateJob) Run() error {
+	ctx, span := job.monitor.StartSpan(context.Background(), "UserUpdateJob.Run")
+	defer span.End()
 
 	userResponse, err := job.hazelmere.User.GetAllUsers()
 	if err != nil {
-		job.logger.ErrorArgs(ctx, "Error getting all users: %v", err)
-		return
+		job.monitor.Logger().ErrorArgs(ctx, "Error getting all users: %v", err)
+		return err
 	}
 
 	for _, user := range userResponse.Users {
 		if !user.AreMessagesEnabled() {
-			job.logger.InfoArgs(ctx, "Skipping update for user (%s); their messages are disabled.", user.RunescapeName)
+			job.monitor.Logger().InfoArgs(ctx, "Skipping update for user (%s); their messages are disabled.", user.RunescapeName)
 			continue
 		}
 
 		if user.IsTrackingEnabled() {
-			// Route each user's update to the channel configured on their
-			// account, falling back to the job's default channel when unset.
 			channelId := user.DiscordChannelId
 			if channelId == "" {
 				channelId = job.fallbackChannelId
 			}
 
-			job.logger.InfoArgs(ctx, "Job is calculating gains and posting update for user (%s) on channel (%s).", user.RunescapeName, channelId)
+			job.monitor.Logger().InfoArgs(ctx, "Job is calculating gains and posting update for user (%s) on channel (%s).", user.RunescapeName, channelId)
 			gains, err := job.gainedService.CalculateUserGains(user.RunescapeName, 1, gain.TimeUnitDays)
 			if err != nil {
-				job.logger.ErrorArgs(ctx, "Error calculating gains for user (%s): %v", user.RunescapeName, err)
+				job.monitor.Logger().ErrorArgs(ctx, "Error calculating gains for user (%s): %v", user.RunescapeName, err)
 				continue
 			}
 
@@ -68,4 +67,5 @@ func (job *UserUpdateJob) Run() {
 		}
 	}
 
+	return nil
 }

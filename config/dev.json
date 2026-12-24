@@ -19,5 +19,8 @@
     }
   },
   "token": "{{DISCORD_TOKEN}}",
-  "channelId": "1346626332074967134"
+  "channelId": "1346626332074967134",
+  "otel": {
+    "enabled": false
+  }
 }
