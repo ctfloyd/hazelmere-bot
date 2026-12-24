@@ -30,7 +30,7 @@ func CreateMessage(username string, time int, unit gain.TimeUnit, gains gain.Use
 
 func buildDescriptions(username string, gains gain.UserGains) []string {
 	descriptions := []string{
-		buildSkillDescription(username, gains),
+		buildStalePrefix(gains) + buildSkillDescription(username, gains),
 	}
 
 	bossDescriptions := buildBossDescriptions(gains)
@@ -70,6 +70,15 @@ func buildBossDescriptions(gains gain.UserGains) []string {
 	}
 
 	return descriptions
+}
+
+func buildStalePrefix(gains gain.UserGains) string {
+	if !gains.Stale {
+		return ""
+	}
+
+	return fmt.Sprintf("_The hiscores could not be reached. Showing the last snapshot, from %s._\n\n",
+		gains.AsOf.Format("Jan 2 15:04 MST"))
 }
 
 func buildSkillDescription(username string, gains gain.UserGains) string {
