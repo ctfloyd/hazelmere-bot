@@ -34,7 +34,6 @@ func main() {
 		{"daily digest", group_update.CreateMessage(sampleProgress(group))},
 		{"goal celebration", group_celebration.CreateMessage(group, sampleAchievement())},
 		{"digest, first day (no baseline)", group_update.CreateMessage(sampleFirstDay(group))},
-		{"digest, unranked group", group_update.CreateMessage(sampleUnranked(group))},
 	}
 
 	if *channelId == "" {
@@ -83,7 +82,6 @@ func sampleProgress(group api.Group) api.GroupProgress {
 		Rank:             392,
 		TotalLevel:       11880,
 		TotalXp:          3354099651,
-		Prestiged:        true,
 		AsOf:             time.Now(),
 		HasBaseline:      true,
 		PreviousRank:     427,
@@ -112,18 +110,6 @@ func sampleFirstDay(group api.Group) api.GroupProgress {
 		Members: []api.GroupMemberProgress{
 			{RunescapeName: "Theodorou", Level: 1900, Experience: 500000000},
 			{RunescapeName: "Jester", Level: 1850, Experience: 420000000},
-		},
-	}
-}
-
-func sampleUnranked(group api.Group) api.GroupProgress {
-	return api.GroupProgress{
-		Group:      group,
-		Rank:       api.UnrankedGroupRank,
-		TotalLevel: 33,
-		AsOf:       time.Now(),
-		Members: []api.GroupMemberProgress{
-			{RunescapeName: "Theodorou", Level: 33},
 		},
 	}
 }

@@ -22,17 +22,13 @@ func buildRankDescription(progress api.GroupProgress) string {
 	var builder strings.Builder
 
 	if progress.Rank > 0 {
-		builder.WriteString(fmt.Sprintf("**Rank %s**", format.Int(progress.Rank)))
-		if progress.Prestiged {
-			builder.WriteString(" ✨ *prestiged*")
-		}
-		builder.WriteString("\n")
+		builder.WriteString(fmt.Sprintf("**Rank %s**\n", format.Int(progress.Rank)))
 	} else {
 		builder.WriteString("Not currently placed on the group ironman hiscores.\n")
 	}
 
-	builder.WriteString(fmt.Sprintf("%s total level · %s total xp\n",
-		format.Int(progress.TotalLevel), format.Int64(progress.TotalXp)))
+	builder.WriteString(fmt.Sprintf("%s total level\n", format.Int(progress.TotalLevel)))
+	builder.WriteString(fmt.Sprintf("%s total xp\n", format.Int64(progress.TotalXp)))
 
 	if progress.HasBaseline && progress.Rank > 0 && progress.PreviousRank > 0 {
 		switch {
