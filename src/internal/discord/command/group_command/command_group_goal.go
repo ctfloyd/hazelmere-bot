@@ -85,15 +85,15 @@ func NewGroupGoalCommand(logger hz_logger.Logger, service GroupCommandService) c
 					Options: []*discordgo.ApplicationCommandOption{
 						{
 							Type:        discordgo.ApplicationCommandOptionString,
-							Name:        "group",
-							Description: "The tracked group the goal belongs to.",
-							Required:    false,
-						},
-						{
-							Type:        discordgo.ApplicationCommandOptionString,
 							Name:        "goal",
 							Description: "The goal's position in the queue, for example 1 for the current goal.",
 							Required:    true,
+						},
+						{
+							Type:        discordgo.ApplicationCommandOptionString,
+							Name:        "group",
+							Description: "The tracked group the goal belongs to.",
+							Required:    false,
 						},
 					},
 				},
@@ -102,12 +102,6 @@ func NewGroupGoalCommand(logger hz_logger.Logger, service GroupCommandService) c
 					Name:        subcommandMove,
 					Description: "Move a goal to a new position in a group's queue.",
 					Options: []*discordgo.ApplicationCommandOption{
-						{
-							Type:        discordgo.ApplicationCommandOptionString,
-							Name:        "group",
-							Description: "The tracked group the goal belongs to.",
-							Required:    false,
-						},
 						{
 							Type:        discordgo.ApplicationCommandOptionString,
 							Name:        "goal",
@@ -121,6 +115,12 @@ func NewGroupGoalCommand(logger hz_logger.Logger, service GroupCommandService) c
 							Required:    true,
 							MinValue:    &minimumRank,
 						},
+						{
+							Type:        discordgo.ApplicationCommandOptionString,
+							Name:        "group",
+							Description: "The tracked group the goal belongs to.",
+							Required:    false,
+						},
 					},
 				},
 				{
@@ -130,15 +130,15 @@ func NewGroupGoalCommand(logger hz_logger.Logger, service GroupCommandService) c
 					Options: []*discordgo.ApplicationCommandOption{
 						{
 							Type:        discordgo.ApplicationCommandOptionString,
-							Name:        "group",
-							Description: "The tracked group the goal belongs to.",
-							Required:    false,
-						},
-						{
-							Type:        discordgo.ApplicationCommandOptionString,
 							Name:        "goal",
 							Description: "The goal's position in the queue.",
 							Required:    true,
+						},
+						{
+							Type:        discordgo.ApplicationCommandOptionString,
+							Name:        "group",
+							Description: "The tracked group the goal belongs to.",
+							Required:    false,
 						},
 						{
 							Type:        discordgo.ApplicationCommandOptionInteger,
