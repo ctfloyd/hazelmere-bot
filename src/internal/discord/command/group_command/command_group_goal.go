@@ -165,7 +165,7 @@ func (h *GroupGoalHandler) HandleCommand(session *discordgo.Session, interaction
 
 	data := interaction.ApplicationCommandData()
 	if len(data.Options) == 0 {
-		reply(session, interaction, "Pick either `set` or `list`.")
+		reply(session, interaction, "Pick one of `set`, `list`, `cancel`, `move` or `retarget`.")
 		return
 	}
 

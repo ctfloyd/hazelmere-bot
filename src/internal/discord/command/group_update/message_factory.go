@@ -123,7 +123,7 @@ func buildPassedGroupsSection(progress api.GroupProgress) string {
 		return ""
 	}
 
-	return "\n" + strings.Join(parts, "\n\n") + "\n"
+	return "\n" + strings.Join(parts, "\n\n") + "\n\n"
 }
 
 func buildPassedGroupsLine(progress api.GroupProgress) string {
