@@ -14,9 +14,12 @@ var ErrAmbiguousGroup = errors.New("more than one tracked group matches that nam
 
 type GroupCommandService interface {
 	ResolveGroup(name string) (api.Group, error)
-	GetProgress(groupId string, days int) (api.GroupProgress, error)
+	GetProgress(groupId string, hours int) (api.GroupProgress, error)
 	CreateGoal(groupId string, request api.CreateGroupGoalRequest) (api.GroupGoal, error)
 	GetGoals(groupId string) ([]api.GroupGoal, error)
+	CancelGoal(goalId string) (api.GroupGoal, error)
+	MoveGoal(goalId string, sequence int) (api.GroupGoal, error)
+	RetargetGoal(goalId string, request api.RetargetGroupGoalRequest) (api.GroupGoal, error)
 }
 
 type groupCommandService struct {
@@ -62,8 +65,8 @@ func (s *groupCommandService) ResolveGroup(name string) (api.Group, error) {
 	}
 }
 
-func (s *groupCommandService) GetProgress(groupId string, days int) (api.GroupProgress, error) {
-	response, err := s.hazelmere.GroupProgress.GetProgress(groupId, days)
+func (s *groupCommandService) GetProgress(groupId string, hours int) (api.GroupProgress, error) {
+	response, err := s.hazelmere.GroupProgress.GetProgressForWindow(groupId, hours)
 	if err != nil {
 		return api.GroupProgress{}, err
 	}
@@ -87,4 +90,31 @@ func (s *groupCommandService) GetGoals(groupId string) ([]api.GroupGoal, error) 
 	}
 
 	return response.Goals, nil
+}
+
+func (s *groupCommandService) CancelGoal(goalId string) (api.GroupGoal, error) {
+	response, err := s.hazelmere.GroupGoal.Cancel(goalId)
+	if err != nil {
+		return api.GroupGoal{}, err
+	}
+
+	return response.Goal, nil
+}
+
+func (s *groupCommandService) MoveGoal(goalId string, sequence int) (api.GroupGoal, error) {
+	response, err := s.hazelmere.GroupGoal.Reorder(goalId, api.ReorderGroupGoalRequest{Sequence: sequence})
+	if err != nil {
+		return api.GroupGoal{}, err
+	}
+
+	return response.Goal, nil
+}
+
+func (s *groupCommandService) RetargetGoal(goalId string, request api.RetargetGroupGoalRequest) (api.GroupGoal, error) {
+	response, err := s.hazelmere.GroupGoal.Retarget(goalId, request)
+	if err != nil {
+		return api.GroupGoal{}, err
+	}
+
+	return response.Goal, nil
 }

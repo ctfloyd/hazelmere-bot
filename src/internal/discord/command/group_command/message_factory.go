@@ -7,18 +7,27 @@ import (
 	"github.com/ctfloyd/hazelmere-bot/src/internal/discord/command"
 	"github.com/ctfloyd/hazelmere-bot/src/internal/format"
 	"strings"
+	"time"
 )
 
 const embedColour = 2719929
 
-func CreateRankMessage(progress api.GroupProgress) command.DiscordMessage {
+func CreateRankMessage(progress api.GroupProgress, windowHours int) command.DiscordMessage {
 	return embed(
 		fmt.Sprintf("%s — current standing", progress.Group.Name),
-		buildRankDescription(progress),
+		buildRankDescription(progress, windowHours),
 	)
 }
 
-func buildRankDescription(progress api.GroupProgress) string {
+func windowPhrase(windowHours int) string {
+	if windowHours == 24 {
+		return "in the last day"
+	}
+
+	return "in the last " + format.Duration(time.Duration(windowHours)*time.Hour)
+}
+
+func buildRankDescription(progress api.GroupProgress, windowHours int) string {
 	var builder strings.Builder
 
 	if progress.Rank > 0 {
@@ -31,17 +40,20 @@ func buildRankDescription(progress api.GroupProgress) string {
 	builder.WriteString(fmt.Sprintf("%s total xp\n", format.Int64(progress.TotalXp)))
 
 	if progress.HasBaseline && progress.Rank > 0 && progress.PreviousRank > 0 {
+		phrase := windowPhrase(windowHours)
 		switch {
 		case progress.PositionsGained > 0:
-			builder.WriteString(fmt.Sprintf("📈 Up **%s** %s in the last day.\n",
+			builder.WriteString(fmt.Sprintf("📈 Up **%s** %s %s.\n",
 				format.Int(progress.PositionsGained),
-				format.Pluralise(progress.PositionsGained, "place", "places")))
+				format.Pluralise(progress.PositionsGained, "place", "places"),
+				phrase))
 		case progress.PositionsGained < 0:
-			builder.WriteString(fmt.Sprintf("📉 Down **%s** %s in the last day.\n",
+			builder.WriteString(fmt.Sprintf("📉 Down **%s** %s %s.\n",
 				format.Int(-progress.PositionsGained),
-				format.Pluralise(-progress.PositionsGained, "place", "places")))
+				format.Pluralise(-progress.PositionsGained, "place", "places"),
+				phrase))
 		default:
-			builder.WriteString("➡️ No movement in the last day.\n")
+			builder.WriteString(fmt.Sprintf("➡️ No movement %s.\n", phrase))
 		}
 	}
 

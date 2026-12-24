@@ -9,7 +9,8 @@ import (
 	"github.com/ctfloyd/hazelmere-commons/pkg/hz_logger"
 )
 
-const rankWindowDays = 1
+const defaultRankWindowHours = 24
+const hoursPerDay = 24
 
 type GroupRankHandler struct {
 	logger  hz_logger.Logger
@@ -18,6 +19,7 @@ type GroupRankHandler struct {
 
 func NewGroupRankCommand(logger hz_logger.Logger, service GroupCommandService) command.DiscordCommand {
 	name := "grouprank"
+	minimumWindow := 1.0
 
 	return command.DiscordCommand{
 		Name:    name,
@@ -33,6 +35,20 @@ func NewGroupRankCommand(logger hz_logger.Logger, service GroupCommandService) c
 					Description: "The tracked group to look up. Optional when only one group is tracked.",
 					Required:    false,
 				},
+				{
+					Type:        discordgo.ApplicationCommandOptionInteger,
+					Name:        "days",
+					Description: "Compare against this many days ago instead of yesterday.",
+					Required:    false,
+					MinValue:    &minimumWindow,
+				},
+				{
+					Type:        discordgo.ApplicationCommandOptionInteger,
+					Name:        "hours",
+					Description: "Compare against this many hours ago instead of yesterday.",
+					Required:    false,
+					MinValue:    &minimumWindow,
+				},
 			},
 		},
 	}
@@ -47,7 +63,13 @@ func (h *GroupRankHandler) HandleCommand(session *discordgo.Session, interaction
 		return
 	}
 
-	progress, err := h.service.GetProgress(group.Id, rankWindowDays)
+	hours, err := parseRankWindow(interaction)
+	if err != nil {
+		reply(session, interaction, err.Error())
+		return
+	}
+
+	progress, err := h.service.GetProgress(group.Id, hours)
 	if err != nil {
 		if errors.Is(err, client.ErrSnapshotNotFound) {
 			reply(session, interaction, "**"+group.Name+"** has not been snapshotted yet. Give it an hour.")
@@ -59,8 +81,28 @@ func (h *GroupRankHandler) HandleCommand(session *discordgo.Session, interaction
 		return
 	}
 
-	message := CreateRankMessage(progress)
+	message := CreateRankMessage(progress, hours)
 	if webhook, err := message.ToWebhookEdit(); err == nil {
 		_, _ = session.InteractionResponseEdit(interaction.Interaction, &webhook)
+	}
+}
+
+func parseRankWindow(interaction *discordgo.InteractionCreate) (int, error) {
+	days, hasDays := optionInt(interaction, "days")
+	hours, hasHours := optionInt(interaction, "hours")
+
+	return resolveRankWindow(days, hasDays, hours, hasHours)
+}
+
+func resolveRankWindow(days int, hasDays bool, hours int, hasHours bool) (int, error) {
+	switch {
+	case hasDays && hasHours:
+		return 0, errors.New("Pick one: `days` or `hours`, not both.")
+	case hasHours:
+		return hours, nil
+	case hasDays:
+		return days * hoursPerDay, nil
+	default:
+		return defaultRankWindowHours, nil
 	}
 }

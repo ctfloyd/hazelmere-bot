@@ -5,8 +5,8 @@ github.com/cenkalti/backoff/v5 v5.0.3/go.mod h1:rkhZdG3JZukswDf7f0cwqPNk4K0sa+F9
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
 github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
 github.com/coreos/go-systemd/v22 v22.5.0/go.mod h1:Y58oyj3AT4RCenI/lSvhwexgC+NSVTIJ3seZv2GcEnc=
-github.com/ctfloyd/hazelmere-api v0.12.0 h1:/inJZkQLGwy58aJzz8OGe9Tk93P36fuUuhP1A4I06hg=
-github.com/ctfloyd/hazelmere-api v0.12.0/go.mod h1:pyMwNDGS0gbdOGpJvMSExza4nl4D9E2bcspRQDtuNUk=
+github.com/ctfloyd/hazelmere-api v0.13.0 h1:6NoCRyrZjCy1APnPViSYQVL2Z/tBXrx72iw1nJftNAA=
+github.com/ctfloyd/hazelmere-api v0.13.0/go.mod h1:W2DbW2NxHinXjPIaSFUffyH23L0w+u0NulzYGSqKCjE=
 github.com/ctfloyd/hazelmere-commons v0.0.25 h1:jmjQJTRB4E7Ms9U+bOhgBc1fZDg2Xg4qjhDVSaqKt4U=
 github.com/ctfloyd/hazelmere-commons v0.0.25/go.mod h1:I14NfrZc5kJTO2SPJLUpLHUTenrNTjZ9up4Gwg9tybo=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
