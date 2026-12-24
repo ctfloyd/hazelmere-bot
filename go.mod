@@ -1,6 +1,6 @@
 module github.com/ctfloyd/hazelmere-bot
 
-go 1.25.5
+go 1.27.5
 
 require (
 	github.com/bwmarrin/discordgo v0.28.1
