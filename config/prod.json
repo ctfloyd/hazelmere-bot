@@ -19,5 +19,12 @@
     }
   },
   "token": "{{DISCORD_TOKEN}}",
-  "channelId": "1254568400282189846"
+  "channelId": "1254568400282189846",
+  "otel": {
+    "enabled": true,
+    "serviceName": "hazelmere-bot",
+    "serviceNamespace": "hazelmere",
+    "endpoint": "https://otlp-gateway-prod-us-east-2.grafana.net/otlp",
+    "authHeader": "{{OTEL_AUTH}}"
+  }
 }

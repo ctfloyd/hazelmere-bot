@@ -2,12 +2,14 @@ package initialize
 
 import (
 	"github.com/ctfloyd/hazelmere-bot/src/internal/job"
+	"github.com/ctfloyd/hazelmere-commons/pkg/hz_otel"
 	"github.com/go-co-op/gocron/v2"
 	"time"
 	_ "time/tzdata"
 )
 
 func InitializeScheduler(
+	jobMonitor *hz_otel.JobMonitor,
 	userUpdateJob *job.UserUpdateJob,
 	groupUpdateJob *job.GroupUpdateJob,
 ) gocron.Scheduler {
@@ -28,7 +30,7 @@ func InitializeScheduler(
 	)
 	_, err = scheduler.NewJob(
 		everyDayAtSixAm,
-		gocron.NewTask(userUpdateJob.Run),
+		gocron.NewTask(jobMonitor.Wrap("user_update", userUpdateJob.Run)),
 	)
 
 	if err != nil {
@@ -37,7 +39,7 @@ func InitializeScheduler(
 
 	_, err = scheduler.NewJob(
 		everyDayAtSixAm,
-		gocron.NewTask(groupUpdateJob.Run),
+		gocron.NewTask(jobMonitor.Wrap("group_update", groupUpdateJob.Run)),
 	)
 
 	if err != nil {
