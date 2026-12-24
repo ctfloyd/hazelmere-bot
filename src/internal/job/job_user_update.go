@@ -43,6 +43,11 @@ func (job *UserUpdateJob) Run() {
 	}
 
 	for _, user := range userResponse.Users {
+		if !user.AreMessagesEnabled() {
+			job.logger.InfoArgs(ctx, "Skipping update for user (%s); their messages are disabled.", user.RunescapeName)
+			continue
+		}
+
 		if user.IsTrackingEnabled() {
 			// Route each user's update to the channel configured on their
 			// account, falling back to the job's default channel when unset.
