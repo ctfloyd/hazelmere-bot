@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/ctfloyd/hazelmere-api/src/pkg/api"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/theme"
 )
 
 func TestCelebrationReportsHowLongTheChaseTook(t *testing.T) {
@@ -72,11 +73,11 @@ func TestCelebrationNeverMentionsPrestige(t *testing.T) {
 
 func TestPimpThemeMatchesTheGroupName(t *testing.T) {
 	// PIMPSHRIMP's theme is "pimps"; it must not fall back to generic.
-	if themeFor("pimps").name != "pimp" {
-		t.Fatalf("expected the pimp pack, got %q", themeFor("pimps").name)
+	if theme.For("pimps").Name != "pimp" {
+		t.Fatalf("expected the pimp pack, got %q", theme.For("pimps").Name)
 	}
-	if themeFor("shrimp").name != "pimp" {
-		t.Fatalf("expected shrimp to reach the pimp pack, got %q", themeFor("shrimp").name)
+	if theme.For("shrimp").Name != "pimp" {
+		t.Fatalf("expected shrimp to reach the pimp pack, got %q", theme.For("shrimp").Name)
 	}
 }
 

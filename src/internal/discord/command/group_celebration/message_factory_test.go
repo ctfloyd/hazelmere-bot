@@ -2,6 +2,7 @@ package group_celebration
 
 import (
 	"github.com/ctfloyd/hazelmere-api/src/pkg/api"
+	"github.com/ctfloyd/hazelmere-bot/src/internal/theme"
 	"strings"
 	"testing"
 )
@@ -166,13 +167,13 @@ func TestCelebrationHandlesUnrankedAchievement(t *testing.T) {
 }
 
 func TestThemeForFallsBackToGeneric(t *testing.T) {
-	if themeFor("").name != genericTheme.name {
+	if theme.For("").Name != "generic" {
 		t.Fatal("expected an empty theme to fall back to generic")
 	}
-	if themeFor("something entirely unrecognised").name != genericTheme.name {
+	if theme.For("something entirely unrecognised").Name != "generic" {
 		t.Fatal("expected an unmatched theme to fall back to generic")
 	}
-	if themeFor("WE ARE PIRATES").name != "nautical" {
+	if theme.For("WE ARE PIRATES").Name != "nautical" {
 		t.Fatal("expected theme matching to ignore casing")
 	}
 }
