@@ -128,12 +128,7 @@ func buildPassedGroupsSection(progress api.GroupProgress) string {
 
 func buildPassedGroupsLine(progress api.GroupProgress) string {
 	if len(progress.PassedGroups) == 0 {
-		if progress.PassedCount <= 0 {
-			return ""
-		}
-		return fmt.Sprintf("🎩 **%s passed %s %s!**", progress.Group.Name,
-			format.Int(progress.PassedCount),
-			format.Pluralise(progress.PassedCount, "group", "groups"))
+		return ""
 	}
 
 	headline, rest := splitHeadline(progress)
@@ -176,13 +171,8 @@ func splitHeadline(progress api.GroupProgress) (api.PassedGroup, []api.PassedGro
 }
 
 func buildAlsoStoleLine(rest []api.PassedGroup, total int) string {
-	if total <= 1 {
-		return ""
-	}
-
-	summary := fmt.Sprintf("That's **%s** groups passed.", format.Int(total))
 	if len(rest) == 0 {
-		return summary
+		return ""
 	}
 
 	shown := rest
@@ -201,7 +191,7 @@ func buildAlsoStoleLine(rest []api.PassedGroup, total int) string {
 		line += fmt.Sprintf(", and %s more", format.Int(remainder))
 	}
 
-	return line + ". " + summary
+	return line + "."
 }
 
 func buildRivalAheadLine(progress api.GroupProgress) string {
