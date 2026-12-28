@@ -536,3 +536,29 @@ func TestMessageUnrankedStillRendersPassedGroupsAndRivalIfPresent(t *testing.T) 
 		t.Fatalf("expected the rival-ahead line to still render, got:\n%s", body)
 	}
 }
+
+func TestMessageStatesTheFullPassedCountAfterALargeClimb(t *testing.T) {
+	progress := baseProgress()
+	progress.PassedGroups = []api.PassedGroup{
+		{Name: "a", CurrentRank: 315},
+		{Name: "b", CurrentRank: 316},
+		{Name: "c", CurrentRank: 317},
+	}
+	progress.PassedCount = 19
+
+	body := render(progress)
+
+	if !strings.Contains(body, "Also stepped over **b** (316) and **c** (317), and 16 more. That's **19** groups passed.") {
+		t.Fatalf("expected the full count, got:\n%s", body)
+	}
+}
+
+func TestMessageGivesTheCountWhenNobodyCanBeNamed(t *testing.T) {
+	progress := baseProgress()
+	progress.PassedGroups = nil
+	progress.PassedCount = 4
+
+	if body := render(progress); !strings.Contains(body, "passed 4 groups!**") {
+		t.Fatalf("expected a bare count, got:\n%s", body)
+	}
+}
