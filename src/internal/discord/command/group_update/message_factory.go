@@ -128,7 +128,12 @@ func buildPassedGroupsSection(progress api.GroupProgress) string {
 
 func buildPassedGroupsLine(progress api.GroupProgress) string {
 	if len(progress.PassedGroups) == 0 {
-		return ""
+		if progress.PassedCount <= 0 {
+			return ""
+		}
+		return fmt.Sprintf("🎩 **%s passed %s %s!**", progress.Group.Name,
+			format.Int(progress.PassedCount),
+			format.Pluralise(progress.PassedCount, "group", "groups"))
 	}
 
 	headline, rest := splitHeadline(progress)
@@ -146,7 +151,7 @@ func buildPassedGroupsLine(progress api.GroupProgress) string {
 		lines = append(lines, fmt.Sprintf(theme.Pick(flavour.Passed, seed), headline.Name))
 	}
 
-	if alsoLine := buildAlsoStoleLine(rest); alsoLine != "" {
+	if alsoLine := buildAlsoStoleLine(rest, max(progress.PassedCount, len(progress.PassedGroups))); alsoLine != "" {
 		lines = append(lines, alsoLine)
 	}
 
@@ -170,17 +175,21 @@ func splitHeadline(progress api.GroupProgress) (api.PassedGroup, []api.PassedGro
 	return passed[0], passed[1:]
 }
 
-func buildAlsoStoleLine(rest []api.PassedGroup) string {
-	if len(rest) == 0 {
+func buildAlsoStoleLine(rest []api.PassedGroup, total int) string {
+	if total <= 1 {
 		return ""
 	}
 
+	summary := fmt.Sprintf("That's **%s** groups passed.", format.Int(total))
+	if len(rest) == 0 {
+		return summary
+	}
+
 	shown := rest
-	remainder := 0
 	if len(rest) > 2 {
 		shown = rest[:2]
-		remainder = len(rest) - 2
 	}
+	remainder := total - 1 - len(shown)
 
 	names := make([]string, len(shown))
 	for i, group := range shown {
@@ -192,7 +201,7 @@ func buildAlsoStoleLine(rest []api.PassedGroup) string {
 		line += fmt.Sprintf(", and %s more", format.Int(remainder))
 	}
 
-	return line + "."
+	return line + ". " + summary
 }
 
 func buildRivalAheadLine(progress api.GroupProgress) string {
